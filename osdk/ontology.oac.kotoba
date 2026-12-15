@@ -1,0 +1,116 @@
+; Pure Kotoba S-form Companion Ontology for cloud-itonami/app-itonami-cloud-itonami-iso3166-and
+; Conforms to kotoba/oac/v1 S-form (zero EDN reader tags, Data != Authority).
+; Primary executable OSDK SSOT: osdk/ontology.mts + osdk/runtime.mts
+
+(ontology cloud.itonami.andmarketentrycompliance.ontology
+  (:version 1)
+  (:schema-version "kotoba/oac/v1")
+  (:status :active-companion)
+  (:as-of "2026-12-15")
+  (:authority "cloud-itonami/app-itonami-cloud-itonami-iso3166-and")
+  (:iri-base "https://itonami.cloud/ns/and-market-entry-compliance#")
+
+  (class :and-market-entry-compliance/ProcurementContract
+    (:extends [:kotoba/Resource])
+    (:implements [:and-market-entry-compliance/DomainGovernedArtifact])
+    (:primary-key :and-market-entry-compliance/entityId)
+    (:required [:and-market-entry-compliance/entityId :and-market-entry-compliance/contractType :and-market-entry-compliance/estimatedValueEur :and-market-entry-compliance/urgencyFlag :and-market-entry-compliance/submissionDate :and-market-entry-compliance/draftedFlag])
+    (:invariant "All seven checks must evaluate independently; no check may short-circuit based on another check's outcome. The flagship direct-contracting-t")
+    (:meaning "governor"))
+
+  (class :and-market-entry-compliance/MercantileEntity
+    (:extends [:kotoba/Resource])
+    (:implements [:and-market-entry-compliance/DomainGovernedArtifact])
+    (:primary-key :and-market-entry-compliance/entityId)
+    (:required [:and-market-entry-compliance/entityId :and-market-entry-compliance/legalForm :and-market-entry-compliance/registrationDate :and-market-entry-compliance/nrtVerified :and-market-entry-compliance/nrtReference :and-market-entry-compliance/engagementFeeEur])
+    (:invariant "The audit ledger is append-only and immutable; entries are never modified or deleted. Ledger sequence numbers are strictly monotonically inc")
+    (:meaning "ledger"))
+
+  (class :and-market-entry-compliance/ComplianceGovernorCheck
+    (:extends [:kotoba/Resource])
+    (:implements [:and-market-entry-compliance/DomainGovernedArtifact])
+    (:primary-key :and-market-entry-compliance/entityId)
+    (:required [:and-market-entry-compliance/entityId :and-market-entry-compliance/checkName :and-market-entry-compliance/passed :and-market-entry-compliance/flaggedAt :and-market-entry-compliance/severity :and-market-entry-compliance/evidenceHash])
+    (:invariant "An entity cannot proceed to market-entry approval without a verified NRT standing confirmed by the Departament de Tributs i Fronteres per Ll")
+    (:meaning "verification"))
+
+  (class :and-market-entry-compliance/AuditLedgerEntry
+    (:extends [:kotoba/Resource])
+    (:implements [:and-market-entry-compliance/DomainGovernedArtifact])
+    (:primary-key :and-market-entry-compliance/entityId)
+    (:required [:and-market-entry-compliance/entityId :and-market-entry-compliance/operationPhase :and-market-entry-compliance/decisionOutcome :and-market-entry-compliance/recordedAt :and-market-entry-compliance/immutable :and-market-entry-compliance/ledgerSequence])
+    (:invariant "Every compliance governor check must cite at least one statute provision from the statute catalog; checks without a statutory basis are reje")
+    (:meaning "statute"))
+
+  (class :and-market-entry-compliance/StatuteProvision
+    (:extends [:kotoba/Resource])
+    (:implements [:and-market-entry-compliance/DomainGovernedArtifact])
+    (:primary-key :and-market-entry-compliance/entityId)
+    (:required [:and-market-entry-compliance/entityId :and-market-entry-compliance/legalInstrument :and-market-entry-compliance/articleNumber :and-market-entry-compliance/provisionText :and-market-entry-compliance/effectiveDate :and-market-entry-compliance/appliesToPhase])
+    (:invariant "The langgraph-clj StateGraph phases execute in strict order: registry → governor → operation → store. No phase may be skipped or executed ou")
+    (:meaning "operation"))
+
+  (class :and-market-entry-compliance/CultureFact
+    (:extends [:kotoba/Resource])
+    (:implements [:and-market-entry-compliance/DomainGovernedArtifact])
+    (:primary-key :and-market-entry-compliance/entityId)
+    (:required [:and-market-entry-compliance/entityId :and-market-entry-compliance/factCategory :and-market-entry-compliance/factText :and-market-entry-compliance/sourceAuthority :and-market-entry-compliance/verified :and-market-entry-compliance/lastUpdated])
+    (:invariant "Data != Authority; requires VALIDATE_ONLY before execution.")
+    (:meaning "A cultural or contextual fact from the culture-tx.edn catalog used by the market-entry LLM advisor for jurisdiction-aware reasoning."))
+
+  (relation :and-market-entry-compliance/procurementContractHasGovernorCheck
+    (:from :and-market-entry-compliance/ProcurementContract)
+    (:to :and-market-entry-compliance/ComplianceGovernorCheck)
+    (:foreign-key :and-market-entry-compliance/entityId))
+
+  (relation :and-market-entry-compliance/mercantileEntitySubjectToGovernorCheck
+    (:from :and-market-entry-compliance/MercantileEntity)
+    (:to :and-market-entry-compliance/ComplianceGovernorCheck)
+    (:foreign-key :and-market-entry-compliance/entityId))
+
+  (relation :and-market-entry-compliance/complianceGovernorCheckCitesStatuteProvision
+    (:from :and-market-entry-compliance/ComplianceGovernorCheck)
+    (:to :and-market-entry-compliance/StatuteProvision)
+    (:foreign-key :and-market-entry-compliance/entityId))
+
+  (relation :and-market-entry-compliance/procurementContractProducedAuditLedgerEntry
+    (:from :and-market-entry-compliance/ProcurementContract)
+    (:to :and-market-entry-compliance/AuditLedgerEntry)
+    (:foreign-key :and-market-entry-compliance/entityId))
+
+  (relation :and-market-entry-compliance/statuteProvisionInformsCultureFact
+    (:from :and-market-entry-compliance/StatuteProvision)
+    (:to :and-market-entry-compliance/CultureFact)
+    (:foreign-key :and-market-entry-compliance/entityId))
+
+  (action :and-market-entry-compliance/evaluate-direct-contracting-threshold
+    (:target :and-market-entry-compliance/ProcurementContract)
+    (:execution-protocol :validate-only-then-execute)
+    (:authority :none-data-only)
+    (:meaning "Independently recomputes Llei 14/2022 Art. 30.1's EUR direct-contracting thresholds per contract type and urgency flag, flagging any mismatch."))
+
+  (action :and-market-entry-compliance/verify-nrt-tax-standing
+    (:target :and-market-entry-compliance/MercantileEntity)
+    (:execution-protocol :validate-only-then-execute)
+    (:authority :none-data-only)
+    (:meaning "Verifies the entity's NRT standing against the Departament de Tributs i Fronteres per Llei 21/2014 Art. 26.2.b."))
+
+  (action :and-market-entry-compliance/append-audit-ledger-entry
+    (:target :and-market-entry-compliance/AuditLedgerEntry)
+    (:execution-protocol :validate-only-then-execute)
+    (:authority :none-data-only)
+    (:meaning "Appends a new immutable entry to the append-only audit ledger recording a state transition or decision outcome."))
+
+  (action :and-market-entry-compliance/run-compliance-governor-pipeline
+    (:target :and-market-entry-compliance/ComplianceGovernorCheck)
+    (:execution-protocol :validate-only-then-execute)
+    (:authority :none-data-only)
+    (:meaning "Executes the full seven-check Market-Entry Compliance Governor pipeline against a procurement contract and its associated mercantile entity."))
+
+  (action :and-market-entry-compliance/register-mercantile-entity
+    (:target :and-market-entry-compliance/MercantileEntity)
+    (:execution-protocol :validate-only-then-execute)
+    (:authority :none-data-only)
+    (:meaning "Registers a new mercantile entity in the ontology with initial NRT verification status pending."))
+
+)
