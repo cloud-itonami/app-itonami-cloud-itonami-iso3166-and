@@ -1,5 +1,3 @@
-export { appendAuditLedgerEntry } from './actions/appendAuditLedgerEntry.js';
-export { evaluateDirectContractingThreshold } from './actions/evaluateDirectContractingThreshold.js';
-export { registerMercantileEntity } from './actions/registerMercantileEntity.js';
-export { runComplianceGovernorPipeline } from './actions/runComplianceGovernorPipeline.js';
-export { verifyNrtTaxStanding } from './actions/verifyNrtTaxStanding.js';
+export { confirmTaxonomyScheme } from './actions/confirmTaxonomyScheme.js';
+export { recordCrosswalkEdge } from './actions/recordCrosswalkEdge.js';
+export { registerConceptNode } from './actions/registerConceptNode.js';
